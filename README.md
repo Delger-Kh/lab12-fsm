@@ -57,3 +57,37 @@ stateDiagram-v2
 
 Нийт: эхлэлийн 2 + 13 шилжилт (IDLE 4, READY 5, SOLD_OUT 4).
 Үүнээс гадна дурын төлөвт `refill(n) [n <= 0]` нь юуг ч өөрчлөхгүй, `false` буцаана — диаграмыг ачаалахгүйн тулд үүнийг Хэсэг B-гийн хүснэгтэд тусдаа мөрөөр тэмдэглэв.
+
+---
+
+## Хэсэг B: Шилжилтийн 100% хамралттай тестүүд
+
+Тест файл: [`src/test/java/mn/edu/must/sqat/GumballMachineTest.java`](src/test/java/mn/edu/must/sqat/GumballMachineTest.java).
+Тест бүр: богино бэлтгэл (`idle(n)`, `ready(n)`, `soldOut()`) → нэг event → assert (очих төлөв, буцаах утга, `gumballs`, `dispensed`).
+
+| № | Эх төлөв | Event | Guard | Очих төлөв | Тестийн нэр |
+|---|---|---|---|---|---|
+| E1 | [*] | `new GumballMachine(n)` | `n > 0` | IDLE | `init01_new_withGumballs_goesToIdle` |
+| E2 | [*] | `new GumballMachine(n)` | `n == 0` | SOLD_OUT | `init02_new_withZero_goesToSoldOut` |
+| 1 | IDLE | `insertCoin` | — | READY | `t01_idle_insertCoin_goesToReady` |
+| 2 | IDLE | `ejectCoin` | — | IDLE (false) | `t02_idle_ejectCoin_ignored` |
+| 3 | IDLE | `turnCrank` | — | IDLE (false) | `t03_idle_turnCrank_ignored` |
+| 4 | IDLE | `refill(n)` | `n > 0` | IDLE | `t04_idle_refillPositive_staysIdle` |
+| 5 | READY | `insertCoin` | — | READY (false) | `t05_ready_insertCoin_ignoredExtraCoinReturned` |
+| 6 | READY | `ejectCoin` | — | IDLE | `t06_ready_ejectCoin_goesToIdle` |
+| 7 | READY | `turnCrank` | `gumballs > 1` | IDLE | `t07_ready_turnCrank_moreThanOne_goesToIdle` |
+| 8 | READY | `turnCrank` | `gumballs == 1` | SOLD_OUT | `t08_ready_turnCrank_lastOne_goesToSoldOut` |
+| 9 | READY | `refill(n)` | `n > 0` | READY | `t09_ready_refillPositive_staysReady` |
+| 10 | SOLD_OUT | `insertCoin` | — | SOLD_OUT (false) | `t10_soldOut_insertCoin_coinReturned` |
+| 11 | SOLD_OUT | `ejectCoin` | — | SOLD_OUT (false) | `t11_soldOut_ejectCoin_ignored` |
+| 12 | SOLD_OUT | `turnCrank` | — | SOLD_OUT (false) | `t12_soldOut_turnCrank_ignored` |
+| 13 | SOLD_OUT | `refill(n)` | `n > 0` | IDLE | `t13_soldOut_refillPositive_goesToIdle` |
+| + | дурын | `refill(n)` | `n <= 0` | өөрчлөлтгүй (false) | `t14_any_refillNonPositive_noChange` |
+
+**Үр дүн** ([`results/mvn-test-B.txt`](results/mvn-test-B.txt)): `Tests run: 16, Failures: 0, Errors: 0, Skipped: 0` — BUILD SUCCESS
+(эхлэлийн 2 + 13 шилжилт + `refill(n <= 0)` 1 = 16 тест).
+
+**Юу баталж байна, юу баталж чадахгүй вэ?**
+Эдгээр тест диаграмын шилжилт бүрийг (100% шилжилтийн хамралт) нэг удаа ажиллуулж, тухайн шилжилт зөв төлөвт очиж, зөв утга буцааж, `gumballs`/`dispensed`-ийг зөв өөрчилж буйг баталж байна.
+Гэхдээ шилжилт бүрийг ганц тодорхой бэлтгэлээс, ганц алхмаар шалгаж байгаа тул assert хийгээгүй талбар (жишээ нь `hasCoin`) болон шилжилтүүд дараалан явагдахад үүсэх төлөвийн хослолыг шалгахгүй.
+Иймд «бүх шилжилт ногоон» гэдэг нь I1–I3 инвариант ямар ч дарааллын дараа үнэн хэвээр байна гэсэн үг БИШ — үүнийг Хэсэг C-ийн checker шалгана.
