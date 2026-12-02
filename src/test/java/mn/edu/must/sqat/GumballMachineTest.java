@@ -190,4 +190,22 @@ class GumballMachineTest {
         assertEquals(3, m.getGumballs());
         assertEquals(0, m.getDispensed());
     }
+
+    // ---------- Хэсэг D: регресс тест (checker-ийн хамгийн богино сөрөг жишээ) ----------
+
+    /**
+     * Сөрөг жишээ (results/checker-bug.txt): эхний бохь = 1, [insertCoin, turnCrank].
+     * Сүүлийн бохь гарсны дараа SOLD_OUT болох ёстой бөгөөд зоос "хадгалагдаж" үлдэх
+     * ёсгүй: I3 (hasCoin <=> state == READY).
+     */
+    @Test
+    void regression_start1_insertCoin_turnCrank_soldOutWithoutCoin() {
+        GumballMachine m = new GumballMachine(1);
+        assertTrue(m.insertCoin());
+        assertTrue(m.turnCrank());
+        assertEquals(State.SOLD_OUT, m.getState());
+        assertEquals(0, m.getGumballs());
+        assertEquals(1, m.getDispensed());
+        assertFalse(m.hasCoin(), "I3: hasCoin must be false in SOLD_OUT");
+    }
 }
