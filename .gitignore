@@ -3,3 +3,5 @@ target/
 .vscode/
 .DS_Store
 *.class
+.github/modernize/
+versions.txt
