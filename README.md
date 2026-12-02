@@ -91,3 +91,40 @@ stateDiagram-v2
 Эдгээр тест диаграмын шилжилт бүрийг (100% шилжилтийн хамралт) нэг удаа ажиллуулж, тухайн шилжилт зөв төлөвт очиж, зөв утга буцааж, `gumballs`/`dispensed`-ийг зөв өөрчилж буйг баталж байна.
 Гэхдээ шилжилт бүрийг ганц тодорхой бэлтгэлээс, ганц алхмаар шалгаж байгаа тул assert хийгээгүй талбар (жишээ нь `hasCoin`) болон шилжилтүүд дараалан явагдахад үүсэх төлөвийн хослолыг шалгахгүй.
 Иймд «бүх шилжилт ногоон» гэдэг нь I1–I3 инвариант ямар ч дарааллын дараа үнэн хэвээр байна гэсэн үг БИШ — үүнийг Хэсэг C-ийн checker шалгана.
+
+---
+
+## Хэсэг C: Мини bounded model checker
+
+Checker: [`src/test/java/mn/edu/must/sqat/ExplorerTest.java`](src/test/java/mn/edu/must/sqat/ExplorerTest.java) — JUnit тест (`mvn test`-ээр ажиллана).
+
+- 4 event: `insertCoin`, `ejectCoin`, `turnCrank`, `refill(2)`; эхний бохь: 0, 1, 3; гүн 0..5.
+- Гүн `d`-ийн дараалал бүрийг 0..4^d−1 тоог 4-тын системд задалж үүсгэнэ, ингэснээр дараалал бүр яг нэг удаа гарна.
+- Гүнийг 0, 1, 2, … гэж өсгөж хайдаг (iterative deepening) тул анх олдсон зөрчил нь хамгийн богино сөрөг жишээ. Зөрчил олдсон ч хайлт зогсохгүй, бүгдийг тоолно.
+- Дараалал бүрийн төгсгөлд I1–I3-ыг шалгана. Дунд алхмын зөрчил алдагдахгүй: дарааллын угтвар бүр өөрөө богино дараалал тул өмнөх гүнд аль хэдийн шалгагдсан.
+- Төгсгөлд `assertEquals(0, violations)` — зөрчил байвал тест УНАНА.
+
+**Гаралт** ([`results/checker-bug.txt`](results/checker-bug.txt)) — `BUILD FAILURE`:
+
+```text
+[checker] depth 0: 3 sequences checked, 0 violating
+[checker] depth 1: 12 sequences checked, 0 violating
+[checker] depth 2: 48 sequences checked, 1 violating
+[checker] depth 3: 192 sequences checked, 7 violating
+[checker] depth 4: 768 sequences checked, 35 violating
+[checker] depth 5: 3072 sequences checked, 153 violating
+[checker] TOTAL sequences checked: 4095 (4092 without the empty sequence)
+[checker] Violating sequences: 196
+[checker] Shortest counterexample: start gumballs = 1, sequence = [insertCoin, turnCrank] (length 2), final: state=SOLD_OUT, hasCoin=true, gumballs=0, violated: I3 (hasCoin <=> state == READY)
+```
+
+Нийт **4095** дараалал (хоосныг тооцохгүй бол 4092) шалгаж, **196** нь зөрчилтэй.
+
+**Хамгийн богино сөрөг жишээ:** эхний бохь = **1**, дараалал = **`[insertCoin, turnCrank]`** (урт 2).
+Үр дүнд `state = SOLD_OUT` боловч `hasCoin = true` үлдэж, **I3** (`hasCoin <=> state == READY`) зөрчигдөв.
+
+**Хэсэг B яагаад алдсан бэ?**
+`t08_ready_turnCrank_lastOne_goesToSoldOut` яг энэ дарааллыг (`ready(1)` = бохь 1 + `insertCoin`, дараа нь `turnCrank`) ажиллуулдаг ч төлөв, буцаах утга, `gumballs`, `dispensed`-ийг л assert хийсэн — `hasCoin`-ийг шалгаагүй тул ногоон гарсан.
+Өөрөөр хэлбэл шилжилтийн хамралт 100% байсан ч тест «зөв шилжилтийг явсан уу» гэдгийг асууж, «явсны дараа машины БҮХ төлөв инвариантыг хангаж байна уу» гэдгийг асуугаагүй; ганц `assertFalse(m.hasCoin())` нэмсэн бол t08 улаан болох байсан.
+Checker харин ямар ч шилжилтэд хамаарахгүйгээр I1–I3-ыг дараалал бүрийн дараа шалгадаг тул тестийн зохиогчийн юуг assert хийхээ мартсанаас үл хамааран алдааг олсон.
+Мөн 196 зөрчилтэй дарааллын олонх нь урт (жишээ нь SOLD_OUT болсны дараа `refill(2)` хийхэд IDLE + `hasCoin=true` үлддэг) — алдаа дараагийн шилжилтүүдэд «тархаж» байгааг харуулна.
